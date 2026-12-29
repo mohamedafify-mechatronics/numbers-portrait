@@ -55,16 +55,16 @@
   /* ---------------- tuning ---------------- */
   var COLS = 260;
   var RAMP = " 1742350698";
-  var CONTRAST = 1.30, GAMMA = 1.12, CUTOFF = 0.12;
+  var CONTRAST = 1.42, GAMMA = 1.12, CUTOFF = 0.12;
   var FOCUS = {x:0.4375, y:0.406};
   var ZOOM = 3.2, PUSH = 1.03;
   var TINT = 0.10;
   var DSP = 1.6;
 
   var WORDS_IN = 120;
-  var CONDENSE_START = 2400, CONDENSE_DUR = 2600;
-  var ZOOM_START = 4900;
-  var SPR_K = 13, SPR_C = 5.4;
+  var CONDENSE_START = 3200, CONDENSE_DUR = 3000;
+  var ZOOM_START = 6400;
+  var SPR_K = 10, SPR_C = 4.6;
   var OUT_DUR = 1100;
   var DET_MARGIN = 1.30;
 
@@ -155,7 +155,7 @@
 
   var ASIZE = 46;
   var words = [], flyers = [], rings = [];
-  var wordMax = 52;
+  var wordMax = 58;
 
   /* ---------------- quality ---------------- */
   var q = 3, fpsAcc = 0, fpsN = 0, qCool = 0;
@@ -417,7 +417,7 @@
       vy: rnd(-0.010,0.010)*vh,
       rot: rnd(-0.22,0.22),
       vrot: rnd(-0.00012,0.00012),
-      sc: rnd(0.30,1.15)*R0/300,
+      sc: rnd(0.32,1.45)*R0/300,
       a: 0,
       aT: rnd(0.35,0.95),
       born: rnd(0, 900)
@@ -587,7 +587,7 @@
     var breath = phase === "hold" ? 1 + 0.013*Math.sin(tsec*1.25) : 1;
     var dx = phase === "hold" ? 3*Math.sin(tsec*0.62) : 0;
     var dy = phase === "hold" ? 2.4*Math.cos(tsec*0.47) : 0;
-    var pull = phase === "intro" ? 1.0 : (1.14 - 0.14*easeOutCubic(clamp(t/ZOOM_START,0,1)));
+    var pull = phase === "intro" ? 1.0 : (1.26 - 0.26*easeOutCubic(clamp(t/ZOOM_START,0,1)));
     var scale = fit * (1 + (ZOOM-1)*prog) * pull * breath;
     var fx = FOCUS.x*artW, fy = FOCUS.y*artH;
     var tx = vw/2 - fx*scale + dx, ty = vh/2 - fy*scale + dy;
@@ -706,6 +706,14 @@
     g2.addColorStop(1, "rgba(255,180,90,0)");
     ctx.fillStyle = g2;
     ctx.fillRect(cx2-rr, cy2-rr, rr*2, rr*2);
+
+    var cyc = (t*0.19) % 1;
+    var ringR = vh*(0.07 + 0.30*cyc);
+    ctx.strokeStyle = "rgba(255,150,205," + (0.22*a*(1-cyc)).toFixed(3) + ")";
+    ctx.lineWidth = Math.max(1.5, vh*0.0028);
+    ctx.beginPath();
+    ctx.arc(vw/2 + Math.sin(t*0.29)*vw*0.13, vh/2 + Math.cos(t*0.23)*vh*0.09, ringR, 0, 6.2832);
+    ctx.stroke();
 
     var pulse = 0.5 + 0.5*Math.sin(t*1.6);
     var pr = vh*0.11*(0.9 + 0.14*pulse);
