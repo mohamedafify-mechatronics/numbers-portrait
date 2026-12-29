@@ -18,8 +18,11 @@
       display:flex;flex-direction:column;align-items:center;gap:18px;
       transition:opacity .6s ease,transform .6s ease}
   .ui.hide{opacity:0;transform:translateY(16px);pointer-events:none}
-  #sub{font-size:15px;line-height:1.7;color:#b9b9b9;text-align:center;max-width:22em;
-       letter-spacing:.2px;text-shadow:0 1px 14px #000}
+  #intro{justify-content:center;gap:28px}
+  #namecard{padding:15px 28px;border-radius:18px;background:rgba(255,255,255,.055);
+    border:1px solid rgba(255,255,255,.16);color:#f4f4f4;font-size:19px;letter-spacing:.4px;
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    box-shadow:0 12px 46px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
   #start{font:inherit;font-size:20px;font-weight:700;letter-spacing:.5px;color:#000;background:#fff;
     border:0;border-radius:999px;padding:19px 68px;min-height:56px;min-width:200px;cursor:pointer;
     box-shadow:0 0 0 1px rgba(255,255,255,.25),0 10px 44px rgba(255,255,255,.16);
@@ -50,11 +53,11 @@
 <div id="stage"><canvas id="view"></canvas></div>
 
 <div class="ui" id="intro">
-  <p id="sub">صورتها هتتحول كلام</p>
+  <div id="namecard">المهندس محمد عفيفي</div>
   <button id="start">ابدأ</button>
 </div>
 
-<div id="card"><div class="l1">ابعت دي للي</div><div class="l2">كنت هتكتبها عشانه <span class="hh">♥</span></div></div>
+<div id="card"><div class="l2">لصديقتي بيسو <span class="hh">♥</span></div></div>
 
 <button id="replay">أعد</button>
 
@@ -111,69 +114,29 @@
   var spotC = null, spotCtx = null, spotD = 0;
   var spotX = 0, spotY = 0, spotInit = false;
   var touchX = 0, touchY = 0, touchT = -99999, lastFly = 0;
+  var uZoom = 1, uAx = 0.5, uAy = 0.5;
+  var pinchOn = false, pinchD0 = 0, pinchZ0 = 1;
+  var tDownT = 0, tDownX = 0, tDownY = 0, tMoved = 0, tCount = 0;
+  var pulses = [];
+  var artScale = 1, artTx = 0, artTy = 0, dimV = 1, frameDt = 16;
 
   /* ---------------- words ---------------- */
   var PHRASES = [
-    "أحبك",
-    "I love you",
-    "मैं तुमसे प्यार करता हूँ",
-    "আমি তোমাকে ভালোবাসি",
-    "నేను నిన్ను ప్రేమిస్తున్నాను",
-    "நான் உன்னை காதலிக்கிறேன்",
-    "Я тебя люблю",
-    "Te amo",
-    "Seni seviyorum",
-    "Je t'aime",
-    "Ich liebe dich",
-    "Ti amo",
-    "Eu te amo",
-    "Ik hou van je",
-    "Jag älskar dig",
-    "Jeg elsker deg",
-    "Miluji tě",
-    "Kocham cię",
-    "Szeretlek",
-    "Σ' αγαπώ",
-    "אני אוהב אותך",
-    "دوستت دارم",
-    "مجھے تم سے محبت ہے",
-    "Я тебе кохаю",
-    "Сени севийорум",
-    "Mən səni sevirəm",
-    "Мен сені жақсы көремін",
-    "Би чамайг хайрлаж байна",
-    "ฉันรักเธอ",
-    "Anh yêu em",
-    "Aku cinta kamu",
-    "Mahal kita",
-    "Nakupenda",
-    "Ngiyakuthanda",
-    "Te iubesc",
-    "Обичам те",
-    "Волим те",
-    "Volim te",
-    "Ljubim te",
-    "Ma armastan sind",
-    "Aš tave myliu",
-    "Es tevi mīlu",
-    "Rakastan sinua",
-    "T'estimo",
-    "Mi amas vin",
-    "म तिमीलाई माया गर्छु",
-    "我爱你",
-    "愛してる",
-    "Rwy'n dy garu di",
-    "Is breá liom tú",
-    "Tá grá agam duit",
-    "Ik zie je graag",
-    "Men seni sevaman",
-    "Amo-te"
+    "I love you", "Te amo", "Je t'aime", "Ti amo", "Ich liebe dich",
+    "Eu te amo", "Ik hou van je", "Seni seviyorum", "Aku cinta kamu", "Kocham cię",
+    "Nakupenda", "Mahal kita", "Te iubesc", "Jag älskar dig", "Jeg elsker deg",
+    "Szeretlek", "Miluji tě", "Volim te", "Ljubim te", "T'estimo",
+    "Ma armastan sind", "Rakastan sinua", "Mi amas vin", "Amo-te", "Ik zie je graag",
+    "Anh yêu em", "Mən səni sevirəm", "Te dua", "Maite zaitut", "Men seni sevaman",
+    "Σ' αγαπώ", "Σε λατρεύω", "Я тебя люблю", "Я тебе кохаю", "Обичам те",
+    "Волим те", "Мен сені жақсы көремін", "أحبك", "بحبك", "أحبك كثيراً"
   ];
-  var COLOURS = ["#ff7ec8","#c58bff","#ffd479","#fff2d6","#7fe3ff","#ff9d6b","#b6ff9c","#ffb3d9"];
+  var COLOURS = ["#ff2f96","#ff6a00","#ffd400","#39ff7a","#00e0ff","#8b5cff",
+                 "#ff3355","#ffffff","#c04dff","#00ffc3","#ff8a3d","#4da6ff"];
 
-  var ASIZE = 46;
+  var ASIZE = 54;
   var words = [], flyers = [], rings = [];
-  var wordMax = 58;
+  var wordMax = 22;
 
   /* ---------------- quality ---------------- */
   var q = 3, fpsAcc = 0, fpsN = 0, qCool = 0;
@@ -398,7 +361,7 @@
     ITEMS = [];
     for (var i = 0; i < PHRASES.length; i++){
       var f = WFONT[i % WFONT.length];
-      var fw = (i % 3 === 0) ? "bold " : "";
+      var fw = "bold ";
       var full = fw + ASIZE + "px " + f;
       probe.font = full;
       ITEMS.push({t: PHRASES[i], font: f, weight: fw, css: full, w: probe.measureText(PHRASES[i]).width});
@@ -426,31 +389,68 @@
 
   function newWord(edge, idx){
     var i = (idx === undefined) ? Math.floor(Math.random()*ITEMS.length) : (idx % ITEMS.length);
+    var depth = Math.random() < 0.55 ? 0 : 1;
+    var base = depth ? rnd(0.95, 1.65) : rnd(0.45, 0.82);
     return {
       it: ITEMS[i],
       col: COLOURS[i % COLOURS.length],
-      x: edge ? rnd(-0.2,1.2)*vw : Math.random()*vw,
-      y: edge ? rnd(-0.2,1.2)*vh : Math.random()*vh,
-      vx: rnd(-0.012,0.012)*vw,
-      vy: rnd(-0.010,0.010)*vh,
-      rot: rnd(-0.22,0.22),
-      vrot: rnd(-0.00012,0.00012),
-      sc: rnd(0.32,1.45)*R0/300,
+      depth: depth,
+      x: edge ? rnd(-0.15,1.15)*vw : Math.random()*vw,
+      y: edge ? rnd(-0.15,1.15)*vh : Math.random()*vh,
+      vx: rnd(-0.032,0.032)*vw*(depth?1.45:0.65),
+      vy: rnd(-0.026,0.026)*vh*(depth?1.45:0.65),
+      rot: rnd(-0.16,0.16),
+      vrot: rnd(-0.00016,0.00016),
+      sc: base*R0/430,
+      scP: rnd(0,6.28), scS: rnd(0.45,1.25),
       a: 0,
-      aT: rnd(0.35,0.95),
+      aT: depth ? rnd(0.72,1.0) : rnd(0.26,0.52),
       born: rnd(0, 900)
     };
   }
 
+  function mkWord(it, col, x, y, sc, born, aT){
+    return {
+      it: it, col: col, depth: 1,
+      x: x, y: y,
+      vx: rnd(-0.010,0.010)*vw, vy: rnd(-0.008,0.008)*vh,
+      rot: rnd(-0.05,0.05), vrot: rnd(-0.00008,0.00008),
+      sc: sc, scP: rnd(0,6.28), scS: rnd(0.45,1.25),
+      a: 0, aT: aT, born: born
+    };
+  }
+
+  function measureItem(txt){
+    var probe = document.createElement("canvas").getContext("2d");
+    var css = "bold " + ASIZE + "px " + WFONT[0];
+    probe.font = css;
+    return {t: txt, font: WFONT[0], weight: "bold ", css: css, w: probe.measureText(txt).width};
+  }
+
   function resetWords(n){
     words = [];
-    var idx = [];
-    for (var i = 0; i < ITEMS.length; i++) idx.push(i);
-    for (var k = idx.length-1; k > 0; k--){
-      var j = Math.floor(Math.random()*(k+1));
-      var tmp = idx[k]; idx[k] = idx[j]; idx[j] = tmp;
+    var idx = [], i, k, j, tmp;
+    for (i = 0; i < ITEMS.length; i++) idx.push(i);
+    for (k = idx.length-1; k > 0; k--){
+      j = Math.floor(Math.random()*(k+1));
+      tmp = idx[k]; idx[k] = idx[j]; idx[j] = tmp;
     }
-    for (var m = 0; m < n; m++) words.push(newWord(false, idx[m % idx.length]));
+    /* opening frame: one huge "I love you" across the middle, a line above, a line below */
+    var a1 = measureItem("I love"), a2 = measureItem("you");
+    var gap = ASIZE*0.85;
+    var sc0 = (vw*0.80) / (a1.w + a2.w + gap);
+    var total = (a1.w + a2.w + gap)*sc0;
+    var midY = vh*0.50;
+    words.push(mkWord(a1, "#ffd400", vw*0.5 - total/2 + (a1.w*sc0)/2, midY, sc0, 0, 1));
+    words.push(mkWord(a2, "#ff2f96", vw*0.5 + total/2 - (a2.w*sc0)/2, midY, sc0, 70, 1));
+    words.push(mkWord(ITEMS[idx[0]], COLOURS[1], vw*0.40, vh*0.285, sc0*0.92, 620, 0.96));
+    words.push(mkWord(ITEMS[idx[1]], COLOURS[5], vw*0.60, vh*0.715, sc0*0.92, 820, 0.96));
+
+    for (var m = 4; m < n; m++){
+      var w = newWord(false, idx[m % idx.length]);
+      w.born = 1180 + (m-4)*150;
+      words.push(w);
+    }
   }
 
   /* ---------------- flow ---------------- */
@@ -460,6 +460,7 @@
     prog = 0; progV = 0; lastProg = 0; reset = 1;
     flyers.length = 0; rings.length = 0;
     cardDone = false; spotInit = false; touchT = -99999; lastFly = 0;
+    uZoom = 1; uAx = 0.5; uAy = 0.5; pinchOn = false; pulses.length = 0; dimV = 1;
     clearArt();
     det = null; detCol = null; detDone = false;
     resetWords(wordMax);
@@ -482,6 +483,7 @@
     if (!last) last = now;
     var dt = clamp(now - last, 0, 50);
     last = now;
+    frameDt = dt;
     trackFps(dt);
     if (!ready) return;
 
@@ -504,8 +506,8 @@
       fpsAcc = 0; fpsN = 0;
       window.__stats.fps = Math.round(f);
       if (qCool > 0) qCool--;
-      else if (f < 38 && q > 1){ q--; qCool = 6; wordMax = q===2?40:26; }
-      else if (f > 53 && q < 3){ q++; qCool = 12; wordMax = q===3?54:(q===2?40:26); }
+      else if (f < 38 && q > 1){ q--; qCool = 6; wordMax = q===2?16:11; }
+      else if (f > 53 && q < 3){ q++; qCool = 12; wordMax = q===3?22:(q===2?16:11); }
       window.__stats.q = q;
     }
   }
@@ -531,12 +533,18 @@
       if (painted >= orderLen && !detDone && !detCol) buildDet();
       if (t > SPOT_START && !replayBtn.classList.contains("on")) replayBtn.classList.add("on");
       if (t >= CARD_START){
-        phase = "card"; prepCard();
+        phase = "card";
         cardEl.classList.add("on");
         replayBtn.classList.remove("on");
       }
     } else if (phase === "card"){
-      if (t >= CARD_END){ phase = "out"; outT0 = now; cardEl.classList.remove("on"); }
+      if (t >= CARD_END){
+        phase = "live";
+        cardEl.classList.remove("on");
+        replayBtn.classList.add("on");
+      }
+    } else if (phase === "live"){
+      if (!replayBtn.classList.contains("on")) replayBtn.classList.add("on");
     } else if (phase === "out"){
       var u = (now - outT0)/OUT_DUR;
       if (u >= 1){ reset = 0; begin(); return; }
@@ -579,7 +587,7 @@
   function updateParticles(now, dt){
     var t = now - T0;
     var dts = dt/1000;
-    var alive = phase === "form" || phase === "card" || phase === "out";
+    var alive = phase === "form" || phase === "card" || phase === "out" || phase === "live";
     var fade = 0;
     if (phase === "form"){
       fade = t < CONDENSE_START ? 1 : clamp(1 - (t - CONDENSE_START)/(CONDENSE_DUR*0.45), 0, 1);
@@ -587,6 +595,8 @@
       fade = 0.62;
     } else if (phase === "out"){
       fade = smooth(reset);
+    } else if (phase === "live"){
+      fade = 0;
     }
 
     var n = alive ? Math.min(words.length, wordMax) : 0;
@@ -640,12 +650,17 @@
     var tsec = now/1000;
     var t = now - T0;
     var cam = phase === "intro" ? {s:1.0, ax:0.5, ay:0.5} : camera(t);
+    if (phase === "live"){ cam = {s:1, ax:uAx, ay:uAy}; }
     var breath = (phase === "form" && t > CONDENSE_START && t < PUSH_START) ? 1 + 0.012*Math.sin(tsec*1.25) : 1;
     var dx = (phase === "form" && t > CONDENSE_START && t < PUSH_START) ? 2.6*Math.sin(tsec*0.62) : 0;
     var dy = (phase === "form" && t > CONDENSE_START && t < PUSH_START) ? 2.0*Math.cos(tsec*0.47) : 0;
-    var scale = fit * cam.s * breath;
+    var uz = phase === "live" ? uZoom : 1;
+    var scale = fit * cam.s * breath * uz;
     var ax = cam.ax*artW, ay = cam.ay*artH;
     var tx = vw/2 - ax*scale + dx, ty = vh/2 - ay*scale + dy;
+    artScale = scale; artTx = tx; artTy = ty;
+    var dimT = phase === "card" ? 0.52 : 1;
+    dimV += (dimT - dimV) * Math.min(1, frameDt/260);
     prog = clamp((cam.s - 1)/(ZOOM - 1), 0, 1);
     progV = clamp((prog - lastProg) * 60, -2, 2);
     lastProg = prog;
@@ -653,7 +668,7 @@
     if (phase !== "intro" && painted > 0){
       drawGhosts(scale, ax, ay);
       ctx.setTransform(scale,0,0,scale,tx,ty);
-      ctx.globalAlpha = phase === "out" ? smooth(reset) : 1;
+      ctx.globalAlpha = (phase === "out" ? smooth(reset) : 1) * dimV;
       ctx.drawImage(art, 0, 0);
       ctx.globalAlpha = 1;
 
@@ -675,26 +690,35 @@
     }
 
     drawWords(now);
-    if (phase === "form") drawSpotlight(now, t);
+    drawSpotlight(now, t);
   }
 
   function drawWords(now){
-    var n = (phase === "form" || phase === "card" || phase === "out") ? Math.min(words.length, wordMax) : 0;
+    var n = (phase === "form" || phase === "card" || phase === "out" || phase === "live") ? Math.min(words.length, wordMax) : 0;
     if (n < 1) return;
+    var tsec = now/1000;
+    var t = phase === "intro" ? 0 : (now - T0);
+    var ws = 1 + 0.11*clamp(t/CONDENSE_START, 0, 1);
     ctx.setTransform(1,0,0,1,0,0);
     ctx.globalCompositeOperation = "lighter";
+    ctx.save();
+    ctx.translate(vw/2, vh/2);
+    ctx.scale(ws, ws);
+    ctx.translate(-vw/2, -vh/2);
     for (var i = 0; i < n; i++){
       var w = words[i];
       if (w.a < 0.012) continue;
       var sp = spriteFor(w.it, w.col);
-      var k = w.sc;
+      var k = w.sc * (1 + 0.17*Math.sin(tsec*w.scS + w.scP));
+      var al = w.a * (0.72 + 0.28*Math.sin(tsec*0.85 + w.scP*1.7));
       ctx.save();
-      ctx.globalAlpha = w.a*0.9;
+      ctx.globalAlpha = clamp(al, 0, 1)*0.92;
       ctx.translate(w.x, w.y);
       ctx.rotate(w.rot);
       ctx.drawImage(sp, -sp.width*k/2, -sp.height*k/2, sp.width*k, sp.height*k);
       ctx.restore();
     }
+    ctx.restore();
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
   }
@@ -739,68 +763,118 @@
     ctx.globalCompositeOperation = "source-over";
   }
 
-  /* spotlight: a soft lit circle that travels over the portrait, with a warm ring */
-  function drawSpotlight(now, t){
-    if (t < SPOT_START - 400 || t > SPOT_END + 300) return;
-    var a = smooth((t - (SPOT_START-400))/700) * (1 - smooth((t - (SPOT_END-200))/500));
-    if (a < 0.01) return;
-
-    var R = Math.round(vh*0.20);
-    if (!spotC || spotD !== R*2){
+  /* soft lit disc of the art's own letters, sampled under a screen point */
+  function litDisc(x, y, r, alpha, ring){
+    var D = Math.round(vh*0.92);
+    if (!spotC || spotD !== D){
       spotC = document.createElement("canvas");
-      spotC.width = R*2; spotC.height = R*2;
+      spotC.width = D; spotC.height = D;
       spotCtx = spotC.getContext("2d");
-      spotD = R*2;
+      spotD = D;
     }
-
-    var tt = now/1000;
-    var cx = vw*0.5 + Math.sin(tt*0.44)*vw*0.17;
-    var cy = vh*0.335 + Math.cos(tt*0.35)*vh*0.12;
-    if (now - touchT < 3000){ cx = touchX; cy = touchY; }
-    if (!spotInit){ spotX = cx; spotY = cy; spotInit = true; }
-    spotX += (cx - spotX)*0.16;
-    spotY += (cy - spotY)*0.16;
-
-    var x0 = spotX - R, y0 = spotY - R;
-    spotCtx.setTransform(1,0,0,1,0,0);
-    spotCtx.globalCompositeOperation = "source-over";
-    spotCtx.globalAlpha = 1;
-    spotCtx.clearRect(0,0,R*2,R*2);
-    spotCtx.drawImage(art, -x0, -y0);
-    spotCtx.globalCompositeOperation = "destination-in";
-    var gm = spotCtx.createRadialGradient(R,R,0,R,R,R);
-    gm.addColorStop(0, "rgba(0,0,0,1)");
-    gm.addColorStop(0.50, "rgba(0,0,0,0.94)");
-    gm.addColorStop(1, "rgba(0,0,0,0)");
-    spotCtx.fillStyle = gm;
-    spotCtx.fillRect(0,0,R*2,R*2);
-    spotCtx.globalCompositeOperation = "source-over";
-
+    var c = D/2;
+    r = Math.min(r, c - 2);
+    var g = spotCtx;
+    g.setTransform(1,0,0,1,0,0);
+    g.globalCompositeOperation = "source-over";
+    g.globalAlpha = 1;
+    g.clearRect(0,0,D,D);
+    g.setTransform(artScale,0,0,artScale, artTx + (c - x), artTy + (c - y));
+    g.drawImage(art, 0, 0);
+    g.setTransform(1,0,0,1,0,0);
+    g.globalCompositeOperation = "destination-in";
+    var gm = g.createRadialGradient(c,c,0,c,c,r);
+    if (ring){
+      gm.addColorStop(0, "rgba(0,0,0,0)");
+      gm.addColorStop(0.58, "rgba(0,0,0,0)");
+      gm.addColorStop(0.80, "rgba(0,0,0,0.95)");
+      gm.addColorStop(1, "rgba(0,0,0,0)");
+    } else {
+      gm.addColorStop(0, "rgba(0,0,0,1)");
+      gm.addColorStop(0.50, "rgba(0,0,0,0.94)");
+      gm.addColorStop(1, "rgba(0,0,0,0)");
+    }
+    g.fillStyle = gm;
+    g.fillRect(0,0,D,D);
+    g.globalCompositeOperation = "source-over";
     ctx.setTransform(1,0,0,1,0,0);
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.72*a;
-    ctx.drawImage(spotC, x0, y0);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(spotC, x-c, y-c);
     ctx.globalAlpha = 1;
-
-    var gc = ctx.createRadialGradient(spotX,spotY,0,spotX,spotY,R*0.62);
-    gc.addColorStop(0, "rgba(255,238,214," + (0.15*a).toFixed(3) + ")");
-    gc.addColorStop(0.55, "rgba(255,186,130," + (0.10*a).toFixed(3) + ")");
-    gc.addColorStop(1, "rgba(255,150,90,0)");
-    ctx.fillStyle = gc;
-    ctx.fillRect(spotX-R, spotY-R, R*2, R*2);
-
-    var pulse = 0.5 + 0.5*Math.sin(tt*2.1);
-    ctx.strokeStyle = "rgba(255,150,205," + (0.50*a*(0.72+0.28*pulse)).toFixed(3) + ")";
-    ctx.lineWidth = Math.max(2, vh*0.0032);
-    ctx.beginPath();
-    ctx.arc(spotX, spotY, R*(0.46 + 0.035*pulse), 0, 6.2832);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255,214,242," + (0.22*a).toFixed(3) + ")";
-    ctx.lineWidth = Math.max(1, vh*0.0016);
-    ctx.beginPath();
-    ctx.arc(spotX, spotY, R*(0.62 + 0.05*pulse), 0, 6.2832);
-    ctx.stroke();
     ctx.globalCompositeOperation = "source-over";
+  }
+
+  /* spotlight: follows the finger while it is down, drifts on its own otherwise */
+  function drawSpotlight(now, t){
+    var a;
+    if (phase === "form"){
+      a = (t < SPOT_START - 400) ? 0 :
+          smooth((t-(SPOT_START-400))/700) * (1 - smooth((t-(SPOT_END-200))/500));
+    } else if (phase === "card" || phase === "live"){
+      a = 1;
+    } else if (phase === "out"){
+      a = smooth(reset);
+    } else a = 0;
+
+    if (a > 0.01){
+      var R = Math.round(vh*0.20);
+      var touching = (now - touchT) < 900;
+      var tt = now/1000, cx, cy, k;
+      if (touching){ cx = touchX; cy = touchY; k = 0.45; }
+      else {
+        cx = vw*0.5 + Math.sin(tt*0.44)*vw*0.17;
+        cy = vh*0.335 + Math.cos(tt*0.35)*vh*0.12;
+        k = 0.055;
+      }
+      if (!spotInit){ spotX = cx; spotY = cy; spotInit = true; }
+      spotX += (cx - spotX)*k;
+      spotY += (cy - spotY)*k;
+
+      litDisc(spotX, spotY, R, 0.72*a, false);
+
+      var gc = ctx.createRadialGradient(spotX,spotY,0,spotX,spotY,R*0.62);
+      gc.addColorStop(0, "rgba(255,238,214," + (0.15*a).toFixed(3) + ")");
+      gc.addColorStop(0.55, "rgba(255,186,130," + (0.08*a).toFixed(3) + ")");
+      gc.addColorStop(1, "rgba(255,150,90,0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = gc;
+      ctx.fillRect(spotX-R, spotY-R, R*2, R*2);
+
+      var pulse = 0.5 + 0.5*Math.sin(tt*2.1);
+      ctx.strokeStyle = "rgba(255,150,205," + (0.50*a*(0.72+0.28*pulse)).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(2, vh*0.0032);
+      ctx.beginPath();
+      ctx.arc(spotX, spotY, R*(0.46 + 0.035*pulse), 0, 6.2832);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,214,242," + (0.22*a).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(1, vh*0.0016);
+      ctx.beginPath();
+      ctx.arc(spotX, spotY, R*(0.62 + 0.05*pulse), 0, 6.2832);
+      ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    /* tap pulses: a ring expands from the tap and the letters around it flare */
+    for (var i = pulses.length-1; i >= 0; i--){
+      var p = pulses[i];
+      var u = (now - p.t0)/760;
+      if (u >= 1){ pulses.splice(i,1); continue; }
+      if (u < 0) continue;
+      var r = vh*0.05 + easeOutCubic(u)*vh*0.40;
+      var ap = (1-u)*(1-u);
+      litDisc(p.x, p.y, r, 0.95*ap, true);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = "rgba(255,168,214," + (0.60*ap).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(2, vh*0.0040*(1-0.5*u));
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.stroke();
+      var g2 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, Math.max(1,r*0.55));
+      g2.addColorStop(0, "rgba(255,236,216," + (0.22*ap).toFixed(3) + ")");
+      g2.addColorStop(1, "rgba(255,170,120,0)");
+      ctx.fillStyle = g2;
+      ctx.fillRect(p.x-r, p.y-r, r*2, r*2);
+      ctx.globalCompositeOperation = "source-over";
+    }
   }
 
   /* ---------------- wiring ---------------- */
@@ -842,24 +916,97 @@
     el.addEventListener("click", go);
   }
 
-  function onTouch(e){
-    if (phase !== "form") return;
-    var tp = e.touches && e.touches[0];
-    if (!tp) return;
+  function stagePt(tp){
     var r = view.getBoundingClientRect();
-    touchX = (tp.clientX - r.left) * dpr;
-    touchY = (tp.clientY - r.top) * dpr;
-    touchT = performance.now();
+    return {x:(tp.clientX - r.left)*dpr, y:(tp.clientY - r.top)*dpr};
   }
-  view.addEventListener("touchstart", onTouch, {passive:true});
-  view.addEventListener("touchmove", onTouch, {passive:true});
-  view.addEventListener("pointermove", function(e){
-    if (phase !== "form" || e.pointerType === "mouse") return;
-    var r = view.getBoundingClientRect();
-    touchX = (e.clientX - r.left) * dpr;
-    touchY = (e.clientY - r.top) * dpr;
-    touchT = performance.now();
-  }, {passive:true});
+  function pinchDist(a,b){
+    var dx = a.clientX - b.clientX, dy = a.clientY - b.clientY;
+    return Math.max(1, Math.sqrt(dx*dx + dy*dy));
+  }
+  function onTS(e){
+    if (phase === "intro" || phase === "out") return;
+    var ts = e.touches;
+    if (ts.length >= 2){
+      pinchOn = true; pinchD0 = pinchDist(ts[0], ts[1]); pinchZ0 = uZoom; tMoved = 999;
+      var m = stagePt({clientX:(ts[0].clientX+ts[1].clientX)/2, clientY:(ts[0].clientY+ts[1].clientY)/2});
+      touchX = m.x; touchY = m.y; touchT = performance.now();
+    } else if (ts.length === 1){
+      var p = stagePt(ts[0]);
+      touchX = p.x; touchY = p.y; touchT = performance.now();
+      tDownT = performance.now(); tDownX = p.x; tDownY = p.y; tMoved = 0; tCount = 1;
+    }
+  }
+  function onTM(e){
+    if (phase === "intro" || phase === "out") return;
+    var ts = e.touches;
+    if (ts.length >= 2 && pinchOn){
+      if (phase !== "live") return;
+      var d = pinchDist(ts[0], ts[1]);
+      uZoom = clamp(pinchZ0 * d/pinchD0, 1, 3.2);
+      var m = stagePt({clientX:(ts[0].clientX+ts[1].clientX)/2, clientY:(ts[0].clientY+ts[1].clientY)/2});
+      var aX = (m.x - artTx)/artScale/artW, aY = (m.y - artTy)/artScale/artH;
+      var half = 0.5/Math.max(1.0001, uZoom);
+      uAx = clamp(aX, half, 1-half);
+      uAy = clamp(aY, half, 1-half);
+      touchX = m.x; touchY = m.y; touchT = performance.now();
+      tMoved = 999;
+    } else if (ts.length === 1){
+      var p = stagePt(ts[0]);
+      tMoved += Math.abs(p.x - touchX) + Math.abs(p.y - touchY);
+      touchX = p.x; touchY = p.y; touchT = performance.now();
+    }
+  }
+  function onTE(e){
+    if (phase === "intro" || phase === "out") return;
+    if (e.touches.length === 0){
+      pinchOn = false;
+      var dtp = performance.now() - tDownT;
+      if (tCount === 1 && tMoved < 30 && dtp < 450){
+        pulses.push({x:tDownX, y:tDownY, t0:performance.now()});
+        if (pulses.length > 4) pulses.shift();
+      }
+      tCount = 0;
+    } else if (e.touches.length === 1){
+      pinchOn = false;
+      var p = stagePt(e.touches[0]);
+      touchX = p.x; touchY = p.y; touchT = performance.now();
+    }
+  }
+  var stageEl = document.getElementById("stage");
+  stageEl.addEventListener("touchstart", onTS, {passive:true});
+  stageEl.addEventListener("touchmove", onTM, {passive:true});
+  stageEl.addEventListener("touchend", onTE, {passive:true});
+  stageEl.addEventListener("touchcancel", onTE, {passive:true});
+
+  /* mouse works too, for anyone opening it on a computer */
+  var mDown = false;
+  stageEl.addEventListener("mousedown", function(e){
+    if (phase === "intro" || phase === "out") return;
+    mDown = true;
+    var p = stagePt(e);
+    touchX = p.x; touchY = p.y; touchT = performance.now();
+    tDownT = performance.now(); tDownX = p.x; tDownY = p.y; tMoved = 0;
+  });
+  stageEl.addEventListener("mousemove", function(e){
+    if (!mDown || phase === "intro" || phase === "out") return;
+    var p = stagePt(e);
+    tMoved += Math.abs(p.x - touchX) + Math.abs(p.y - touchY);
+    touchX = p.x; touchY = p.y; touchT = performance.now();
+  });
+  stageEl.addEventListener("mouseup", function(e){
+    if (!mDown) return;
+    mDown = false;
+    if (tMoved < 30 && performance.now() - tDownT < 450){
+      pulses.push({x:tDownX, y:tDownY, t0:performance.now()});
+      if (pulses.length > 4) pulses.shift();
+    }
+  });
+  stageEl.addEventListener("wheel", function(e){
+    if (phase !== "live") return;
+    e.preventDefault();
+    uZoom = clamp(uZoom * (e.deltaY < 0 ? 1.08 : 0.93), 1, 3.2);
+  }, {passive:false});
 
   tap(startBtn, begin);
   tap(replayBtn, replay);
